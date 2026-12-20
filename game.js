@@ -1,5 +1,5 @@
 const $=s=>document.getElementById(s),app=$('app'),base=location.href.split(/[?#]/)[0],hash=new URLSearchParams(location.hash.slice(1))
-let G,mode='',peer,link,id,demo=false,cons=new Map(),channel=new BroadcastChannel('ae-v1'),audio,st='',timeout,dirty=false
+let offset=0,G,mode='',peer,link,id,demo=false,cons=new Map(),channel=new BroadcastChannel('ae-v1'),audio,st='',timeout,dirty=false
 if(hash.get('teacher')&&/^[a-zA-Z0-9_-]{40,150}$/.test(hash.get('receiver'))){localStorage.aeReceiver=hash.get('receiver');localStorage.aeKey=hash.get('teacher');history.replaceState(null,'',base)}
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(txt,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+txt+'</button>',back=()=>btn('← В меню','location.href=base;location.reload()'),list=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),sum=a=>a.reduce((b,x)=>b+x,0),avg=a=>sum(a)/(a.length||1),clamp=(n,max=100)=>Math.min(max,Math.max(0,Math.round(n)||0)),rand=n=>Math.floor(Math.random()*n)
 function toast(s){$('msg').textContent=s;clearTimeout(timeout);timeout=setTimeout(()=>$('msg').textContent='',4500)}
@@ -44,8 +44,8 @@ info('Ищем штаб…');peer.on('error',()=>info('Нет связи. Про
 peer.on('open',()=>{link=peer.connect('academia-26-'+room,{reliable:true})
 link.on('open',()=>link.send({id,name}));link.on('close',()=>info('Связь потеряна • войдите заново'))
 link.on('data',d=>{if(d.error){toast(d.error);info(d.error);return}
-let same=G&&G.r===d.r&&G.phase==='play'&&d.phase==='play'&&!d.me.work[d.r]&&!G.me.work[G.r];G=d
-if(same){$('status').textContent='В сети • '+G.room;return}
+if(d.me.work[d.r])sessionStorage.removeItem('aeDraft'+d.room+'-'+d.r);let same=G&&G.r===d.r&&G.phase==='play'&&d.phase==='play'&&!d.me.work[d.r]&&!G.me.work[G.r];offset=d.end-now()-d.left;G=d
+if(same){$('status').textContent='В сети • '+G.room;tick();if($('live'))$('live').innerHTML=board()+feed();return}
 render()})})
 setTimeout(()=>{if(!G)info('Нет ответа. Проверьте код, попробуйте другую сеть.')},16000)}
 function publicState(){return {...G,players:[],teams:G.teams.map(t=>({...t,count:members(t.i).length,ready:members(t.i).filter(entry).length,marks:{}})),orders:[]}}
@@ -54,12 +54,12 @@ localStorage.aeSave=JSON.stringify(G);let s=publicState();channel.postMessage(s)
 for(let p of G.players){let c=cons.get(p.key);if(c?.open)c.send({...s,me:p,orders:G.orders,fin:p.role===2||(!p.role&&members(p.t).length<3),points:points(p),left:remaining()})}}
 render()}
 channel.onmessage=({data:d})=>{if(mode==='host'&&d.ask===G.room)channel.postMessage(publicState());if(mode==='wall'&&d.room===hash.get('wall')){G=d;render()}}
-function remaining(){return G.paused??Math.max(0,(G.end||0)-now())}
+function remaining(){return G.paused??Math.max(0,(G.end||0)-now()-(mode==='client'?offset:0))}
 function begin(){G.r++;G.phase='play';G.end=now()+60000*(G.r<6?10:G.r===12?15:8);G.paused=null
 if(G.r===6)for(let t of G.teams)if(t.first===Math.max(...G.teams.map(x=>x.first)))t.energy++
 sync();scrollTo(0,0)}
 function pause(){if(G.paused!=null){G.end=now()+G.paused;G.paused=null}else G.paused=remaining();sync()}
-function eligible(i){let free=G.map.map((v,j)=>j).filter(j=>G.map[j]!==i&&!caps.slice(0,G.teams.length).includes(j)&&[j-6,j+6,j%6?j-1:-1,j%6<5?j+1:-1].some(k=>G.map[k]===i));let open=free.filter(j=>G.map[j]<0);return G.r<8&&open.length?open:free}
+function eligible(i){let free=G.map.map((v,j)=>j).filter(j=>G.map[j]!==i&&!caps.slice(0,G.teams.length).includes(j)&&[j-6,j+6,j%6?j-1:-1,j%6<5?j+1:-1].some(k=>G.map[k]===i));let open=free.filter(j=>G.map[j]<0);return G.r<8?open:free}
 function accept(p,d){if(G.phase!=='play'||G.paused!=null||!remaining()||entry(p)||d.r!==G.r||!Array.isArray(d.q)||d.q.length!==3||!d.q.every(x=>[0,1,2].includes(x))||typeof d.text!=='string'||d.text.trim().length<12)return false
 const v=+d.v;if(G.r<6?![0,1,2].includes(v):G.r<12&&!eligible(p.t).includes(v)&&eligible(p.t).length)return false
 p.work[G.r]={q:d.q,text:d.text.slice(0,1500),v,bid:clamp(d.bid,team(p).cash),power:clamp(d.power,3),ally:Number.isInteger(d.ally)?d.ally:-1};return true}
@@ -96,8 +96,8 @@ function points(p){let a=Object.entries(p.work),q=Math.round(sum(a.map(([r,x])=>
 return [part(team(p),'first'),part(team(p),'second'),q,role,p.grade,bonus,p.extra,clamp(rank(team(p))+q+role+p.grade+bonus+p.extra)]}
 function board(){return '<section><small>ТУРНИРНАЯ ТАБЛИЦА　/　40</small>'+G.teams.slice().sort((a,b)=>rank(b)-rank(a)).map(t=>`<div class=team style="--c:${colors[t.i]}"><div class=row><b>${t.sign} ${t.i+1}. ${esc(t.name)}</b><strong>${rank(t)}</strong></div><small>${G.r<0?'Игроков '+(t.count??members(t.i).length):isWar()?'Секторов '+G.map.filter(x=>x===t.i).length+' • Энергия '+t.energy+' • Очки '+(t.second||0).toFixed(1):'Индекс '+(t.first||0)+' • '+(t.cash/10).toFixed(1)+' млн • '+t.enrol+' чел.'}</small> ${G.phase==='play'?'✓ '+(t.ready??members(t.i).filter(entry).length)+'/'+(t.count??members(t.i).length):''}</div>`).join('')+'</section>'}
 function report(t){return `<section><h3>${t.sign} ${esc(t.name)}</h3>${list(4,i=>metrics[i]+' · '+t.m[i]+'<div class=bar><div style="width:'+t.m[i]+'%"></div></div>')}Бюджет ${(t.cash/10).toFixed(1)} млн ₽ · ${t.enrol} студентов · Долги у ${t.debt}%</section>`}
-function map(i=-1){let a=i<0?[]:eligible(i);return `<section><small>КАРТА РЕГИОНА　/　⚑ СТОЛИЦА</small><div class=map>${G.map.map((v,j)=>'<button '+(a.includes(j)?'onclick="pick(this,'+j+')"':'disabled')+' style="--c:'+(colors[v]||'#34486b')+'">'+(caps.slice(0,G.teams.length).includes(j)?'⚑':j+1)+'<br>'+(G.teams[v]?.sign||'·')+'</button>').join('')}</div>${i>=0?'Выберите цель с белой рамкой. <b id=target></b>':''}</section>`}
-function pick(el,j){document.querySelector('.map .selected')?.classList.remove('selected');el.classList.add('selected');$('v').value=j;$('target').textContent='Сектор '+(j+1)}
+function map(i=-1){let a=i<0?[]:eligible(i);return `<section><small>КАРТА РЕГИОНА　/　⚑ СТОЛИЦА</small><div class=map>${G.map.map((v,j)=>'<button '+(a.includes(j)?'onclick="pick(this,'+j+')"':'disabled')+' data-land="'+((j*13+Math.floor(j/6))%5)+'" style="--c:'+(colors[v]||'#34486b')+'">'+(caps.slice(0,G.teams.length).includes(j)?'⚑':j+1)+'<br>'+(G.teams[v]?.sign||'·')+'</button>').join('')}</div>${i>=0?'Выберите цель с белой рамкой. <b id=target></b>':''}</section>`}
+function pick(el,j){document.querySelector('.map .selected')?.classList.remove('selected');el.classList.add('selected');$('v').value=j;$('target').textContent='Сектор '+(j+1);draft()}
 function feed(){return '<section><small>ХРОНИКА</small>'+G.log.slice(0,9).map(s=>'<p>'+esc(s)+'</p>').join('')+'</section>'}
 function task(){return isWar()?'<small>'+fronts[G.r-6][0]+'</small><p>'+fronts[G.r-6][2]+'</p>':'<p>'+years[G.r][1]+'</p><strong>'+years[G.r][6]+'</strong>'}
 function options(a,start=0){return a.map((x,i)=>'<option value="'+(i+start)+'">'+esc(x)+'</option>').join('')}
@@ -105,6 +105,14 @@ function action(p){let r=G.r,t=team(p),y=years[r],fin=demo||G.fin
 return `<section><small>${esc(t.name)}　/　${roles[p.role]}</small><h3>Совет команды</h3>${task()}${!isWar()?`<p>Проголосуйте за программу. Цены в тысячах ₽.</p><select id=v><option value="">Выберите программу</option>${options(y.slice(2,5).map(a=>a[0]+' • '+a[1]*100))}</select><strong>Аукцион • ${y[5]}</strong><p>${lots[r]} +9. ${fin?'Введите ставку от 0 до '+t.cash+' единиц по 100 тыс. ₽.':'Ставку вводит финансист или ректор.'}</p>${fin?'<input id=bid type=number min=0 max='+t.cash+' value=0>':''}`:`<input type=hidden id=v value="${r===12||!eligible(p.t).length?-1:''}">${r===12?'':`<label>Тактика • энергия ${t.energy}</label><select id=power>${options(['Сохранить силы','Оборона +2 (1)','Натиск +1 (2)','Двойной удар (3)'].slice(0,t.energy+1))}</select><label>Предложить союз на ход</label><select id=ally><option value=-1>Без союза</option>${G.teams.filter(x=>x.i!==p.t).map(x=>'<option value='+x.i+'>'+esc(x.name)+'</option>').join('')}</select>`}`}</section>
 <section><small>ЛИЧНЫЙ ЗАЧЁТ</small>${list(3,j=>{let k=3*r+j;return '<p>'+quiz[k][0]+'</p><select id=q'+j+'><option value="">Ваш ответ</option>'+options(G.orders[k].map(v=>quiz[k][v]))+'</select>'})}
 <label>${isWar()?'Ответ на задание округа с позиции своей роли':duties[p.role]}</label><textarea id=reason maxlength=1500 placeholder="Обоснуйте решение на примере"></textarea>${btn('Зафиксировать ход','submitMove()','primary')}</section>`}
+function draftKey(){return 'aeDraft'+G.room+'-'+G.r}
+function draft(){if(mode!=='client'||!$('reason'))return
+let fields={};for(let k of ['reason','q0','q1','q2','v','ally','power','bid'])if($(k))fields[k]=$(k).value
+sessionStorage[draftKey()]=JSON.stringify(fields)}
+function loadDraft(){let fields=JSON.parse(sessionStorage[draftKey()]||'{}')
+for(let k of Object.keys(fields))if($(k))$(k).value=fields[k]
+if(isWar()&&fields.v&&+fields.v>=0){let el=document.querySelectorAll('.map button')[+fields.v];if(el&&!el.disabled)pick(el,+fields.v)}}
+app.addEventListener('input',draft)
 function submitMove(){let q=[0,1,2].map(i=>$('q'+i).value),text=$('reason').value.trim()
 if(q.includes('')||$('v').value===''||text.length<12)return toast('Выберите ход, три ответа и напишите обоснование от 12 знаков.')
 let d={r:G.r,q:q.map(Number),text,v:+$('v').value,bid:+$('bid')?.value||0,power:+$('power')?.value||0,ally:+($('ally')?.value??-1)}
@@ -115,7 +123,7 @@ else if(link?.open){link.send(d);toast('Отправка…')}else toast('Свя
 function brand(){link.send({brand:$('brand').value,sign:+$('sign').value})}
 function participant(){let p=demo?G.players[0]:G.me,t=team(p),a=entry(p),r=G.r
 let body=r<0?`<section><h2>${esc(t.name)}</h2>Вы в команде № ${p.t+1}. Ваша роль — ${roles[p.role]}. <p>${duties[p.role]}</p>${!p.role?'<input id=brand maxlength=22 value="'+esc(t.name)+'"><select id=sign>'+options(signs)+'</select>'+btn('Утвердить герб и название','brand()'):''}<p>Ждите старта.</p></section>`:G.phase==='done'?'<section><h2>Ваш результат • '+(demo?points(p):G.points).at(-1)+'/100</h2>'+back()+'</section>':G.phase==='play'&&!a?action(p):'<section><h3>'+(G.phase==='play'?'✓ Ход принят':'Разбор хода')+'</h3>'+(G.phase==='play'?'Дождитесь решения ведущего.':a?'Верных ответов '+score(a,r)+' из 3.'+list(3,j=>{let k=r*3+j;return '<p>'+quiz[k][0]+'<br>Вы выбрали «'+quiz[k][G.orders[k][a.q[j]]]+'». '+(G.orders[k][a.q[j]]===1?'✓':'<strong>Верно — '+quiz[k][1]+'</strong>')+'</p>'}):'Ход пропущен')+(demo?btn(r===12?'Итоги':'Дальше','advance()','primary'):'')+'</section>'
-return '<div class=grid><div>'+(isWar()?map(G.phase==='play'&&!a&&r<12?t.i:-1):'')+body+'</div><div>'+(!isWar()?report(t):'')+board()+(r>=0?feed():'')+'</div></div>'}
+return '<div class=grid><div>'+(isWar()?map(G.phase==='play'&&!a&&r<12?t.i:-1):'')+body+'</div><div>'+(!isWar()?report(t):'')+'<div id=live>'+board()+(r>=0?feed():'')+'</div></div></div>'}
 function advance(){if(G.r===12){G.phase='done';sync()}else begin()}
 function evaluateRound(){if(G.phase==='play'){G.phase='review';sync()}else if(G.phase==='review')settle();else if(G.r<0&&!demo&&G.teams.some(t=>!members(t.i).length))toast('В каждой команде нужен игрок');else advance()}
 function movePlayer(i,v){let p=G.players[i];if(members(v).length>=6){toast('До шести игроков');return render()}p.t=v
@@ -123,7 +131,12 @@ for(let t of G.teams)members(t.i).forEach((x,j)=>x.role=j);sync()}
 function mark(i,v){G.teams[i].marks[G.r]=+v;localStorage.aeSave=JSON.stringify(G)}
 function grading(i,k,v){G.players[i][k]=clamp(v,k==='grade'?15:5);sync()}
 function roster(){return G.teams.map(t=>`<details ${G.phase==='review'?'open':''}><summary>${esc(t.name)} • ${members(t.i).length} чел.</summary>${members(t.i).map(p=>{let i=G.players.indexOf(p);return `<hr><b>${cons.has(p.key)?'●':'○'} ${esc(p.name)}</b> • ${roles[p.role]} · ${points(p).at(-1)} б.${G.r<0?'<select onchange="movePlayer('+i+',+this.value)">'+G.teams.map(u=>'<option value='+u.i+(u.i===t.i?' selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select>':`<p>${entry(p)?score(entry(p),G.r)+'/3 • '+esc(entry(p).text):'Нет хода'}</p><details><summary>Все ответы и личная оценка</summary>${Object.entries(p.work).map(([r,a])=>'<p>№'+(+r+1)+' • '+score(a,+r)+'/3 • '+esc(a.text)+'</p>').join('')}Аргументация за турнир / 15<input type=number value=${p.grade} min=0 max=15 onchange="grading(${i},'grade',this.value)">Дополнительно / 5<input type=number min=0 max=5 value=${p.extra} onchange="grading(${i},'extra',this.value)"></details>`}`}).join('')}${G.phase==='review'?'Решение команды • 0–2<select onchange="mark('+t.i+',this.value)">'+[0,1,2].map(j=>'<option '+(t.marks[G.r]===j?'selected':'')+'>'+j+'</option>').join('')+'</select>':''}</details>`).join('')}
-function controls(){let f=G.phase;return `<section><div class=row>${f==='done'?'':btn(({lobby:'Начать турнир',play:'Закрыть ход',review:'Подвести итог',result:G.r===12?'Завершить турнир':G.r===5?'Начать вторую пару':'Следующий ход'})[f],'evaluateRound()','primary')}${f==='play'?btn(G.paused==null?'Пауза':'Продолжить','pause()')+btn('+1 мин','extend()'):''}${btn('Проектор',"window.open(base+'#wall='+G.room,'aeWall')")}${btn('CSV','csv()')}${btn('В Google Таблицы','upload()')}${back()}</div><p>${f==='review'?'Оцените обоснование каждой команды. 0 — нет решения, 1 — есть аргумент, 2 — есть пример и критерий проверки.':f==='done'?'Проверьте личные оценки и выгрузите журнал.':'В сети '+cons.size+' из '+G.players.length+' • сохранение на этом устройстве'}</p></section>`}
+const events=[['Фестиваль науки',3,5],['Сокращение стипендий',1,-4],['Курс для наставников',2,5],['Сбой учебной платформы',0,-3]]
+function incident(){if(G.incident===G.r)return;G.incident=G.r
+if(isWar()){for(let t of G.teams)t.energy++;log('Поддержка выпускников • всем +1 энергия')}
+else{let [s,i,d]=events[rand(events.length)];for(let t of G.teams)t.m[i]=clamp(t.m[i]+d);log(s+' • '+metrics[i]+' '+(d>0?'+':'')+d)}
+sync()}
+function controls(){let f=G.phase;return `<section><div class=row>${f==='done'?'':btn(({lobby:'Начать турнир',play:'Закрыть ход',review:'Подвести итог',result:G.r===12?'Завершить турнир':G.r===5?'Начать вторую пару':'Следующий ход'})[f],'evaluateRound()','primary')}${f==='play'?btn(G.paused==null?'Пауза':'Продолжить','pause()')+btn('+1 мин','extend()')+(G.incident!==G.r?btn('Событие','incident()'):''):''}${btn('Проектор',"window.open(base+'#wall='+G.room,'aeWall')")}${btn('CSV','csv()')}${btn('В Google Таблицы','upload()')}${back()}</div><p>${f==='review'?'Оцените обоснование каждой команды. 0 — нет решения, 1 — есть аргумент, 2 — есть пример и критерий проверки.':f==='done'?'Проверьте личные оценки и выгрузите журнал.':'В сети '+cons.size+' из '+G.players.length+' • сохранение на этом устройстве'}</p></section>`}
 function extend(){if(G.paused!=null)G.paused+=60000;else G.end=Math.max(now(),G.end)+60000;sync()}
 function render(){let hostMode=mode==='host',wall=mode==='wall',r=G.r
 $('status').textContent=demo?'ТРЕНИРОВКА':(hostMode?st+' • ':'')+'Код '+G.room
@@ -131,10 +144,11 @@ let old=Array.from(app.querySelectorAll('details'),x=>x.open),same=app.dataset.s
 app.dataset.step=r+G.phase;app.className=wall?'wall':''
 app.innerHTML=`<div class="row bill"><h2>${stage()}</h2><span id=clock></span>${demo?btn('В меню','location.reload()'):''}</div>`+(hostMode?controls():'')+(hostMode||wall?`<div class=grid><div>${r<0?'<section style="text-align:center"><small>ПРИСОЕДИНИТЬСЯ</small><h2>'+G.room+'</h2><div id=qr></div>'+base+'</section>':(isWar()?map():'')+'<section>'+task()+'</section>'}${board()}</div><div>${hostMode?roster():''}${r>=0?feed():''}${r>=0&&!isWar()?G.teams.map(report).join(''):''}</div></div>`:participant())+(wall?'':'<details><summary>Правила и баллы</summary>'+help()+'</details>')
 if(same)app.querySelectorAll('details').forEach((x,i)=>x.open=old[i]??x.open)
-if($('qr'))new QRCode($('qr'),{text:base+'#room='+G.room,width:210,height:210})
+if(mode==='client'&&$('reason'))loadDraft();if($('qr'))new QRCode($('qr'),{text:base+'#room='+G.room,width:210,height:210})
 tick()}
 function tick(){if(!G||!$('clock')||G.phase!=='play')return
 let s=Math.ceil(remaining()/1000);$('clock').textContent=G.paused!=null?'Пауза':Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+if($('reason')&&mode==='client'){let button=$('reason').nextElementSibling;button.disabled=G.paused!=null||!s;button.textContent=G.paused!=null?'Игра приостановлена':!s?'Ход закрыт':'Зафиксировать ход'}
 if(!s&&mode==='host'&&G.paused==null)evaluateRound()}
 setInterval(tick,500)
 function rows(){return [['Участник','Команда','Роль','Вуз','Карта','Тесты','Участие','Аргументы','Победа','Доп.','Итого',...years.map(y=>y[0]),...fronts.map(f=>f[1])],...G.players.map(p=>[p.name,team(p).name,roles[p.role],...points(p),...Array.from({length:13},(_,i)=>{let a=p.work[i];return a?score(a,i)+'/3 • '+a.text:''})])]}
