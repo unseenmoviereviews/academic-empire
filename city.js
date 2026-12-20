@@ -62,9 +62,10 @@ polys.push([v.z,p,q,r,'#'+new T.Color(c).multiplyScalar(i<12?.52:1).lerp(new T.C
 ctx.lineWidth=.65
 for(let [,p,q,r,col] of polys.sort((a,b)=>b[0]-a[0])){ctx.beginPath();for(let a of [p,q,r])ctx.lineTo((1+a.x)*w/2,(1-a.y)*h/2);ctx.closePath();ctx.strokeStyle=ctx.fillStyle=col;ctx.fill();ctx.stroke()}}
 let last=-200
-function draw(t){if(renderer&&!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(draw);if(t-last<66&&t!==0)return;last=t
+function draw(t){if(renderer&&!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(draw);if(renderer&&t&&canvas.offsetWidth===0)return;if(t-last<66&&t!==0)return;last=t
 let wide=innerWidth>780;cam.position.set(-12+Math.sin(t/8500)*5,10+Math.sin(t/5000)*2,wide?36:49);cam.lookAt(wide?-12:0,wide?7:2,1)
 if(renderer)renderer.render(scene,cam);else software()}
 function size(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();canvas.width=Math.round(490*cam.aspect);canvas.height=490;if(renderer)renderer.setSize(canvas.width,490,false)}
 size();draw(0);addEventListener('resize',()=>{size();if(!renderer)draw(0)})
 })()
+

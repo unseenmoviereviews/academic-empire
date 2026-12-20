@@ -1,0 +1,78 @@
+body{font-family:"Trebuchet MS",Arial,sans-serif;--ice:#8cdeff;--gold:#c6f2ff;background:#010217;color:#ebf3ff;letter-spacing:.01em}
+#orbit{position:fixed;inset:0;z-index:-1;pointer-events:none}
+body:has(.bill) #orbit,body:not(:has(.bill)) #world{display:none}
+#veil{background:linear-gradient(112deg,#000515d6,#01124597 64%,#0408247d),repeating-linear-gradient(#03155626 0 1px,transparent 1px 3px)}
+body:after{content:"";pointer-events:none;position:fixed;inset:0;background:repeating-linear-gradient(#0005220c 0 1px,transparent 1px 3px);z-index:6}
+header{background:linear-gradient(90deg,#020316c9,#101e5659,transparent);border-bottom:1px solid #427be84a;min-height:60px;letter-spacing:2px;gap:16px}
+header b{color:#d2e8ff;font-weight:400;text-shadow:0 0 8px #769eff}
+header b:before{content:"";display:inline-block;background:linear-gradient(90deg,#4ce5c6 25%,#f25886 25% 50%,#5899ff 50% 75%,#f29eff 75%);width:34px;height:3px;margin:0 14px 4px 0}
+body:has(.home) header b{visibility:hidden}
+body:has(.home) header{border:none;background:none}
+#sound,#radio{font-size:14px;letter-spacing:.5px;padding:7px 14px;border:1px solid #77acff7a;border-radius:20px}
+#radio{box-shadow:0 0 20px #257eff5e,inset 0 0 15px #366dcd66}
+.home{margin-left:6%;padding:clamp(10px,6vh,100px) 0 0}
+.home .tag{font:13px Arial;letter-spacing:.34em;color:#86baff}
+.home h1{font:normal clamp(42px,5vw,88px)/1.04 "Trebuchet MS",Arial;letter-spacing:-.035em;text-shadow:0 0 6px #a5d3ff93,0 0 26px #2871ff;margin:20px 0 5vh}
+.home h1 i{font:inherit;font-size:1.1em;letter-spacing:.18em;color:#eaf8ff;text-transform:uppercase}
+.menu{transform:none;width:min(490px,100%);gap:4px}
+.menu button{border:none;background:none;box-shadow:none;font:normal clamp(19px,1.65vw,30px) "Trebuchet MS",Arial;color:#a4b9e5;letter-spacing:.025em;padding:11px 12px 11px 56px;position:relative;transition:.21s}
+.menu button:before{content:"✕";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#78bcff;font:bold 29px Arial;text-shadow:0 0 12px currentColor}
+.menu button:nth-child(2):before{content:"△";color:#5bffda}
+.menu button:nth-child(3):before{content:"□";color:#ff9ddb}
+.menu button:nth-child(4):before{content:"○";color:#ff737d}
+.menu:not(:has(button:hover,button:focus)) button:first-child,.menu button:focus,.menu button:hover{color:white;text-shadow:0 0 5px #c2eeff,0 0 16px #3298ff;background:linear-gradient(90deg,transparent,#2368f84d 24%,transparent 98%);outline:0;transform:translateX(13px)}
+.menu button:after{content:"";position:absolute;left:54px;right:10%;bottom:0;height:1px;background:linear-gradient(90deg,#7df9ff,transparent);opacity:0;transition:.2s}
+.menu button:focus:after,.menu button:hover:after,.menu:not(:has(button:hover,button:focus)) button:first-child:after{opacity:1;box-shadow:0 1px 12px #218eff}
+footer{display:flex;gap:26px;font:15px Arial;color:#aabce0;letter-spacing:.04em;margin-top:7vh}
+footer i{font:normal 1.35em Arial;color:#7fbaff;vertical-align:middle}footer span+span i{color:#ff7685}
+section,details,dialog,.bill{background:linear-gradient(120deg,#020625f5,#091755ef 70%,#0d2c74df);border:1px solid #5f92e477;border-top:1px solid #87cbffad;border-radius:5px 18px 5px 5px;box-shadow:inset 0 1px 24px #3878fb21,0 0 15px #09227470,0 14px 30px #00031d38;backdrop-filter:blur(8px)}
+details{border-radius:4px 12px 4px 4px}
+summary{padding:5px;font:17px Arial;letter-spacing:.02em}
+small,label,.tag,#status{font:500 14px/1.5 "Trebuchet MS",Arial;letter-spacing:.06em}
+button{background:linear-gradient(180deg,#294c9c8c,#0a1c66ae 53%,#102b79);border:1px solid #5a89efac;border-radius:4px 12px 4px 4px;font-weight:500;letter-spacing:.02em;box-shadow:inset 0 1px #ccefff3d,0 2px 8px #00032886;min-height:40px}
+button:focus-visible,button:hover,.primary,.selected,.share{background:linear-gradient(180deg,#376af6,#15389b 56%,#103074);border-color:#a1e6ff;color:white;text-shadow:0 0 10px #95eaff;box-shadow:0 0 14px #438dff80,inset 0 0 11px #82ccff73}
+.primary:before{content:"✕";color:#92e0ff;margin-right:10px}
+.share:before{content:"△";color:#6affa5;margin-right:10px}
+h2,h3{font-style:normal;font-weight:400;text-shadow:0 0 14px #246dff;color:#f6fbff}
+h2{letter-spacing:.02em;font-size:clamp(24px,2.7vw,44px)}
+h3{font-size:24px}
+input,textarea,select{border-radius:3px;border-color:#4c6bb3;background:#040b2f;box-shadow:inset 0 2px 9px #000524;min-width:0}
+input:focus,textarea:focus,select:focus{outline:1px solid #83d7ff;box-shadow:0 0 14px #1587ff69}
+.team{background:linear-gradient(90deg,#2145a569,#10153f4f);border-left:4px solid var(--c);border-bottom:1px solid #4768ca78}
+.team b{font-weight:500}
+.bar{background:#000526;height:8px}.bar div{background:repeating-linear-gradient(90deg,transparent 0 12px,#051a66 12px 14px),linear-gradient(90deg,#1858fe,#64faff);box-shadow:0 0 9px #348dff9c}
+#clock{color:#92e9ff;text-shadow:0 0 14px #579fff}
+#announcement:not(:empty){background:#061344ec;padding:10px 4vw;border-bottom:1px solid #78baff;color:#bcf2ff}
+dialog{color:inherit;width:min(560px,96vw);padding:20px}dialog::backdrop{background:#000823b8}
+dialog h3{margin:0 auto 0 0}dialog .row{margin-bottom:12px}
+#crew{color:#b6dbff;font-size:14px}#talk{height:min(40vh,350px);overflow:auto;margin:12px 0;background:#01072799;padding:10px}
+#talk div{margin-bottom:12px;overflow-wrap:anywhere}#comm form{display:flex;gap:6px}#line{margin:0}
+#msg:not(:empty){border-color:#76cbff;box-shadow:0 0 16px #479aff80;z-index:9}
+@media(max-width:760px){
+header{gap:6px;padding:8px 3vw;min-height:50px}
+body:has(.home) header b{display:none}
+body:has(.home) #orbit{filter:brightness(.7)}
+.home{margin:0;padding:9vh 0 0 4vw}
+.home h1{font-size:10.5vw;margin-bottom:7vh}
+.home .tag{font-size:10px;letter-spacing:.21em}
+.menu button{font-size:19px;padding-left:46px;max-width:94%;color:#e0ebff;text-shadow:0 1px 5px #000528}
+footer{font-size:13px;gap:17px}
+#status,#radio,#sound{font-size:12px;padding:5px 7px}
+#radio{position:fixed;bottom:16px;right:14px;background:#123587;z-index:5;min-height:46px;padding:10px 16px}
+main{padding-bottom:76px}
+#comm{padding:12px}
+dialog button{padding:8px}
+#comm form{flex-wrap:wrap}#comm form input{flex:1 0 130px}
+}
+@media(max-height:660px){.home{padding-top:1vh}.home h1{margin:8px 0 16px}.menu button{padding-block:7px}footer{margin-top:3vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.choices{display:grid;gap:7px;margin:8px 0 20px}
+.choices button{position:relative;padding-left:40px;line-height:1.35;font-size:16px}
+.choices button:before{position:absolute;left:14px;top:50%;transform:translateY(-50%);content:"◇";font-size:20px;color:#8daaef}
+.choices button.selected:before{content:"◆";color:#60fff1;text-shadow:0 0 7px #41ffe5}
+.choices button.selected{border-color:#71e7ff;background:linear-gradient(100deg,#14578b,#132c82)}
+#invite{margin-top:12px;font:14px monospace;color:#b4e8ff;user-select:all}
+body:has(.home) #veil{display:none}
+#radio:not([hidden]){position:fixed;bottom:16px;right:16px;z-index:5;min-height:46px;background:#14337b;border-color:#7ec9ff}
+main{padding-bottom:74px}
+
