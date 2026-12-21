@@ -54,3 +54,6 @@ button:hover,button:focus-visible,.selected,.primary,.share,button.chosen{color:
 @media(max-height:690px){.home{padding-top:0}.home h1{font-size:min(8vh,9vw);margin:14px 0 18px}.menu button,.menu button:focus,.menu button:hover,.menu:not(:has(button:hover,button:focus)) button:first-child{padding-block:9px}}
 
 .signals{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}.signals button{font:14px Arial;padding:6px 10px;min-height:36px}#council>.lineitem{min-height:43px}
+.hexes .hex[data-build]:enabled{background:#ffbc44}.hexes .hex u{position:absolute;top:12%;left:48%;font:bold 12px Arial;color:#161b2c;background:#ffdb72;padding:1px 4px;text-decoration:none;transform:translateX(-50%)}
+.depot{border-color:#cc9e44}.depot details{margin-top:12px}.depot summary{color:#ffdb86}.depot #prices{display:grid;gap:8px}.depot #prices button{font-size:14px;line-height:1.45;font-weight:normal}.depot #prices b{font-size:16px}.depot button:disabled{opacity:.52}.depot .lineitem button{margin:6px}.depot select{margin:8px 0 14px}button.chosen:disabled{opacity:.6}
+@media(max-width:640px){.hexes .hex u{top:8%;font-size:10px;padding:0 2px;left:50%}.depot summary{font-size:14px}}

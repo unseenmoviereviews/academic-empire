@@ -6,13 +6,13 @@ function toast(s){$('msg').textContent=s;clearTimeout(timeout);timeout=setTimeou
 function beep(f=560){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.14,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.18)}
 $('sound').onclick=()=>{if(audio){audio.close();audio=null}else audio=new AudioContext();$('sound').textContent=audio?'Звук вкл.':'Звук выкл.'}
 document.addEventListener('click',e=>{if(e.target.closest('button'))beep()})
-function setup(){app.innerHTML=`<section class=narrow><small>СЕТЕВАЯ ИГРА</small><h2>Штаб турнира</h2><p>После создания комнаты скопируйте ссылку и отправьте группе. Для видеоконференции показывайте только окно «Общий экран». Не закрывайте вкладку ведущего. Для связи нужен WebRTC.</p><label>Количество команд</label><select id=n>${list(5,i=>'<option '+(i==2?'selected':'')+'>'+(i+2)+'</option>')}</select><div class=stack>${btn('Создать комнату','start(+$("n").value)'.replaceAll('"',"'"),'primary')}${localStorage.aeSeason4?btn('Продолжить • '+JSON.parse(localStorage.aeSeason4).room,'restore()'):''}${back()}</div><p>${localStorage.aeKey?'Журнал подключён на этом устройстве.':'Для записи в Google откройте личную ссылку из A3 журнала.'}</p></section>`}
+function setup(){app.innerHTML=`<section class=narrow><small>СЕТЕВАЯ ИГРА</small><h2>Штаб турнира</h2><p>После создания комнаты скопируйте ссылку и отправьте группе. Для видеоконференции показывайте только окно «Общий экран». Не закрывайте вкладку ведущего. Для связи нужен WebRTC.</p><label>Количество команд</label><select id=n>${list(5,i=>'<option '+(i==2?'selected':'')+'>'+(i+2)+'</option>')}</select><div class=stack>${btn('Создать комнату','start(+$("n").value)'.replaceAll('"',"'"),'primary')}${localStorage.aeSeason5?btn('Продолжить • '+JSON.parse(localStorage.aeSeason5).room,'restore()'):''}${back()}</div><p>${localStorage.aeKey?'Журнал подключён на этом устройстве.':'Для записи в Google откройте личную ссылку из A3 журнала.'}</p></section>`}
 function joinForm(){app.innerHTML=`<section class=narrow><h2>Вход в команду</h2><label>Код комнаты</label><input id=code inputmode=numeric maxlength=6 value="${esc(hash.get('room'))}"><label>Имя и фамилия или согласованный псевдоним</label><input id=who maxlength=60 autocomplete=name><p>Имя, ответы и баллы увидит преподаватель. В чате участники видят вашу роль и команду. Видеосвязь не требуется.</p><div class=stack>${btn('Подключиться','join()','primary')}${back()}</div><p id=net></p></section>`}
 function start(n,b=false){demo=b;G=init(n);mode=b?'demo':'host'
 if(b){id='demo';G.teams.forEach(t=>player(t.i?'Бот '+t.i:'Игрок',t.i?'bot'+t.i:id,t.i));if(b==='war'){G.solo=true;G.r=13};begin();return}
 host()}
-function restore(){mode='host';G=JSON.parse(localStorage.aeSeason4);host()}
-function host(){st='Подключение…';render();peer=new Peer('ae-four-'+G.room)
+function restore(){mode='host';G=JSON.parse(localStorage.aeSeason5);host()}
+function host(){st='Подключение…';render();peer=new Peer('ae-five-'+G.room)
 peer.on('error',e=>{st=e.type==='unavailable-id'?'Код уже занят':'Ошибка сети • '+e.type;toast(st);$('status').textContent=st})
 peer.on('open',()=>{st='В сети';sync()})
 peer.on('disconnected',()=>{st='Нет связи';$('status').textContent=st;setTimeout(()=>{if(peer.disconnected&&!peer.destroyed)peer.reconnect()},2400)})
@@ -29,6 +29,7 @@ if(cons.get(p.key)!==c)return
 if(d.ping){c.send({pong:true});return}
 if(d.chat){if(now()-(c.chatTime||0)>650){c.chatTime=now();publishChat(p,d.chat,d.scope)}return}
 if(d.brand&&p.role===0&&G.r<0){team(p).name=String(d.brand).trim().slice(0,22)||names[p.t];team(p).sign=signs[clamp(d.sign,5)];sync();return}
+if(d.action==='economy'){let error=economyAction(p,d);if(error)c.send({error});else sync();return}
 if(d.action==='ready'){ready(p);return}
 if(d.action==='propose'||d.action==='signal'){if((d.action==='propose'&&can(p,d))||(d.action==='signal'&&G.phase==='play'&&d.r===G.r&&Number.isInteger(d.signal)&&d.signal>=0&&d.signal<5)){
 if(d.action==='signal')p.signal=d.signal;else p.proposal=d.v;for(let q of members(p.t)){let target=cons.get(q.key);if(target?.open)target.send({plan:crew(q),round:G.r})}}return}
@@ -36,8 +37,8 @@ if(!accept(p,d))c.send({error:'Ход закрыт или данные непо�
 });c.on('close',()=>{if(p&&cons.get(p.key)===c){cons.delete(p.key);sync()}})})}
 function publicState(){return {...G,players:[],teams:G.teams.map(t=>({...t,count:members(t.i).length,ready:members(t.i).filter(entry).length,resume:members(t.i).some(p=>p.ready)})),orders:[]}}
 function sync(fresh){if(!demo){
-localStorage.aeSeason4=JSON.stringify(G);let s=publicState();channel.postMessage(s)
-for(let p of G.players){let c=cons.get(p.key);if(c?.open)c.send({...s,me:p,crew:crew(p),foes:versus(p),history:fresh===p.key?messages.filter(x=>x.team===-1||x.team===p.t).slice(-30):undefined,orders:G.orders,fin:p.role===2||(!p.role&&members(p.t).length<3),points:points(p),left:remaining()})}}
+localStorage.aeSeason5=JSON.stringify(G);let s=publicState();channel.postMessage(s)
+for(let p of G.players){let c=cons.get(p.key);if(c?.open)c.send({...s,me:p,supply:manager(p.t)?.role,crew:crew(p),foes:versus(p),history:fresh===p.key?messages.filter(x=>x.team===-1||x.team===p.t).slice(-30):undefined,orders:G.orders,fin:p.role===2||(!p.role&&members(p.t).length<3),points:points(p),left:remaining()})}}
 render()}
 channel.onmessage=({data:d})=>{if(mode==='host'&&d.ask===G.room)channel.postMessage(publicState());if(mode==='wall'&&d.room===hash.get('wall')){G=d;render()}}
 function remaining(){return G.paused??Math.max(0,(G.end||0)-now()-(mode==='client'?offset:0))}

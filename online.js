@@ -62,7 +62,7 @@ info(tries?'Восстанавливаем связь…':'Ищем штаб…'
 session.on('error',reconnect)
 session.on('open',()=>{
 if(!current())return
-let c=link=session.connect('ae-four-'+room,{reliable:true})
+let c=link=session.connect('ae-five-'+room,{reliable:true})
 c.on('open',()=>c.send({id,name}));c.on('close',reconnect);c.on('error',reconnect)
 c.on('data',d=>{
 if(!current())return
@@ -72,8 +72,8 @@ if(d.plan){if(G&&G.r===d.round){G.crew=d.plan;refreshPlan()}return}
 if(d.message){messages.push(d.message);messages=messages.slice(-150);notice(d.message);return}
 if(d.error){toast(d.error);info(d.error);if(!G){clearInterval(watchdog);attempt++;session.destroy()}return}
 if(!d.me)return
-if(d.me.work[d.r])sessionStorage.removeItem('four'+d.room+'-'+d.r)
-let same=G&&G.r===d.r&&G.phase==='play'&&d.phase==='play'&&!d.me.work[d.r]&&!G.me.work[G.r]&&G.fin===d.fin
+if(d.me.work[d.r])sessionStorage.removeItem('five'+d.room+'-'+d.r)
+let same=G&&G.r===d.r&&G.phase==='play'&&d.phase==='play'&&!d.me.work[d.r]&&!G.me.work[G.r]&&G.fin===d.fin&&G.rev===d.rev&&G.supply===d.supply
 let newStage=!G||G.r!==d.r||G.phase!==d.phase
 if(d.history){messages=d.history;delete d.history}
 offset=d.end-now()-d.left;G=d

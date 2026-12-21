@@ -5,7 +5,7 @@ const cell=(x,y)=>land.findIndex(h=>h.x===x&&h.y===y)
 land.forEach(h=>h.near=dirs.map(([x,y])=>cell(h.x+x,h.y+y)).filter(j=>j>=0))
 function init(n){
 let bases=Array.from({length:n},(_,i)=>{let [x,y]=dirs[Math.floor(6*i/n)];return cell(x*3,y*3)})
-return {version:4,room:String(100000+rand(900000)),r:-1,phase:'lobby',players:[],teams:bases.map((b,i)=>({i,name:names[i],sign:signs[i],m:[50,50,50,50],cash:100,stores:[0,0,0],sets:0,first:0,second:0,missions:0,force:0,unity:0,history:[]})),bases,map:land.map((_,j)=>bases.indexOf(j)),log:[],orders:quiz.map(()=>[1,2,3].sort(()=>Math.random()-.5))}}
+return {version:5,room:String(100000+rand(900000)),r:-1,phase:'lobby',players:[],teams:bases.map((b,i)=>({i,name:names[i],sign:signs[i],m:[50,50,50,50],cash:100,stores:[0,0,0],sets:0,first:0,second:0,missions:0,force:0,unity:0,history:[]})),bases,map:land.map((_,j)=>bases.indexOf(j)),log:[],orders:quiz.map(()=>[1,2,3].sort(()=>Math.random()-.5))}}
 const members=i=>G.players.filter(p=>p.t===i),team=p=>G.teams[p.t],entry=p=>p.work[G.r],score=(a,r)=>a?a.q.filter((v,i)=>G.orders[r*3+i][v]===1).length:0
 function stage(){return G.r<0?'Сбор команд':G.phase==='done'?'Итоги турнира':G.phase==='break'?'Перерыв между парами':(isWar()?'Дуэль ':'Совет ')+(G.r%N+1)+' / 14　'+(isWar()?'Битва за земли':years[G.r][0])}
 function player(name,key,t){let p={name,key,t,role:members(t).length,work:{},rivals:[],ready:false};G.players.push(p);return p}
@@ -16,7 +16,8 @@ let a=eligible(p.t);return a.length?a.includes(v):v===-1}
 function can(p,d){return G.phase==='play'&&G.paused==null&&remaining()>0&&!entry(p)&&d.r===G.r&&legal(p,d.v)}
 function accept(p,d){
 if(!can(p,d)||!Array.isArray(d.q)||d.q.length!==3||!d.q.every(x=>[0,1,2].includes(x)))return false
-p.work[G.r]={q:d.q,v:d.v,bid:clamp(d.bid,team(p).cash)};p.proposal=d.v;return true}
+let extra=isWar()&&hasSite(p.t,5)&&legal(p,d.extra)&&d.extra!==d.v?d.extra:-1
+p.work[G.r]={extra,q:d.q,v:d.v,bid:clamp(d.bid,team(p).cash)};p.proposal=d.v;return true}
 function pair(){
 let n=G.teams.length,shift=(G.r-N)%n,teams=G.teams.map((_,i)=>members((i+shift)%n))
 let line=teams.flatMap((a,i)=>{let k=(((G.r-N)*(i+1))+i)%a.length;return [...a.slice(k),...a.slice(0,k)]})
@@ -26,21 +27,21 @@ function match(p,q){if(!p||!q||p.t===q.t)return;p.rivals.push(G.players.indexOf(
 for(let j=0;j<half;j++)match(line[j],line[j+half])
 for(let p of line)if(!p.rivals.length)match(p,line.filter(q=>p.t!==q.t).sort((a,b)=>a.rivals.length-b.rivals.length)[0])}
 function versus(p,reveal=false){return p.rivals.map(i=>G.players[i]).filter(Boolean).map(q=>({label:roles[q.role]+' · '+team(q).name,n:!reveal&&G.phase==='play'?null:score(entry(q),G.r)}))}
-function crew(p){return members(p.t).map(x=>({role:x.role,signal:x.signal,online:demo||cons.has(x.key),v:x.proposal,done:!!entry(x)}))}
+function crew(p){return members(p.t).map(x=>({role:x.role,buildVote:x.buildVote,signal:x.signal,online:demo||cons.has(x.key),v:x.proposal,done:!!entry(x)}))}
 function log(s){G.log.unshift('Ход '+(G.r%N+1)+' • '+s);G.log.length=Math.min(24,G.log.length)}
 function begin(){
 G.r++;G.phase='play';G.end=now()+TURN;G.paused=null
 for(let p of G.players){p.signal=null;p.proposal=null;p.ready=false}
-if(isWar()){pair();if(G.r===N)G.log=[]}
+if(isWar()){prepEconomy();pair();if(G.r===N)G.log=[]}
 if(demo)for(let p of G.players.slice(1)){let a=eligible(p.t)
-accept(p,{r:G.r,q:[0,1,2].map(j=>rand(3)?G.orders[G.r*3+j].indexOf(1):rand(3)),v:isWar()?a[0]??-1:rand(3)?correct[G.r]:rand(3),bid:rand(10)})}
+accept(p,{r:G.r,q:[0,1,2].map(j=>rand(3)?G.orders[G.r*3+j].indexOf(1):rand(3)),extra:a[1],v:isWar()?a[0]??-1:rand(3)?correct[G.r]:rand(3),bid:rand(10)})}
 sync();scrollTo(0,0)}
 function majorityVote(a){let b=a.filter(v=>v!=null);return b.sort((x,y)=>a.filter(i=>i===y).length-a.filter(i=>i===x).length)[0]??-1}
 function settle(){
 if(G.phase!=='play')return
 let T=G.teams,r=G.r
 for(let t of T){
-let P=members(t.i),A=P.map(entry),v=majorityVote(A.map(a=>a?.v));t.target=v;t.force=sum(A.map(a=>score(a,r)))
+let P=members(t.i),A=P.map(entry),v=majorityVote(A.map(a=>a?.v));t.target=v;if(isWar())t.secondTarget=hasSite(t.i,5)?majorityVote(A.map(x=>x?.extra).filter(y=>y!==v)):-1;t.force=sum(A.map(a=>score(a,r)))
 let agree=A.filter(a=>a&&a.v===v).length
 for(let j=0;j<3;j++){let answers=A.map(a=>a?.q[j]),best=majorityVote(answers);if(G.orders[3*r+j][best]===1)agree+=answers.filter(x=>x===best).length}
 t.unity=Math.round(100*agree/(4*P.length));t.history.push(t.unity)
@@ -68,16 +69,16 @@ if(!high||offers.filter(x=>x===high).length>1)log('Аукцион без поб�
 function conquer(){
 let T=G.teams,old=G.map.slice()
 for(let j=0;j<land.length;j++){
-let attack=T.filter(t=>t.target===j);if(!attack.length)continue
+let attack=T.filter(t=>t.target===j||t.secondTarget===j);if(!attack.length)continue
 if(old[j]>=0)attack.push(T[old[j]])
 attack.sort((a,b)=>b.force-a.force)
 let w=attack[0],desc=attack.map(t=>t.name+' '+t.force).join(' / ')
 if(w.force>0&&w.force>(attack[1]?.force??0)){
+if(old[j]!==w.i&&G.sites?.[j]===1){G.sites[j]=-1;log('№'+(j+1)+' • крепость отбила атаку и разрушена');continue}
 G.map[j]=w.i
-if(old[j]!==w.i){w.stores[land[j].k]++;if(w.stores.every(x=>x>0)){w.stores=w.stores.map(x=>x-1);w.sets++}}
 log('№'+(j+1)+' • '+desc+' → '+w.name)}
 else log('№'+(j+1)+' • '+desc+' • границы сохранены')}
-for(let t of T)t.second=G.map.filter(x=>x===t.i).length*3+t.sets*4}
+collect()}
 function part(t,k){return Math.round(20*(t[k]||0)/Math.max(1,...G.teams.map(x=>x[k]||0)))}
 function rank(t){return part(t,'first')+part(t,'second')}
 function points(p){
