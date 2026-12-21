@@ -1,5 +1,5 @@
 let messages=[],scope='team',unread=0,activeRoom='',lastSend=0,attempt=0,lastPacket=0,retry,watchdog,tries=0
-const invite=()=>base+'#room='+G.room
+const invite=()=>base+(viaGoogle?'?google=1#relay='+relayKeys().room+'&room=':'#room=')+G.room
 async function copyInvite(){
 try{await navigator.clipboard.writeText(invite());toast('Ссылка для группы скопирована')}
 catch{let x=$('invite');x.hidden=false;x.value=invite();x.select();toast('Скопируйте выделенную ссылку')}}
@@ -45,7 +45,7 @@ function connectRoom(room,name){
 clearTimeout(retry);clearInterval(watchdog)
 let token=++attempt
 if(peer)peer.destroy()
-let session=peer=new Peer(),current=()=>attempt===token
+let session=peer=viaGoogle?new GooglePeer():new Peer(),current=()=>attempt===token
 function info(s){if(!current())return;if($('net'))$('net').textContent=s;$('status').textContent=s}
 function reconnect(){
 if(!current())return
@@ -88,7 +88,7 @@ function join(){
 let room=$('code').value.trim(),name=$('who').value.trim()
 if(!/^\d{6}$/.test(room)||!name)return toast('Введите шесть цифр и имя')
 id=localStorage['ae'+room]||crypto.randomUUID();localStorage['ae'+room]=id
-mode='client';tries=0;history.replaceState(null,'',base+'#room='+room);connectRoom(room,name)}
+mode='client';tries=0;if(!viaGoogle)history.replaceState(null,'',base+'#room='+room);connectRoom(room,name)}
 function keyboard(e){
 let menu=document.querySelector('.menu')
 if(menu&&['ArrowUp','ArrowDown','Enter'].includes(e.key)&&document.activeElement!==$('sound')){

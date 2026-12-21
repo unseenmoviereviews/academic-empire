@@ -82,4 +82,4 @@ if(Number.isInteger(draft.v))choose(draft.v,false)
 draft.q.forEach((v,j)=>{if(Number.isInteger(v))selectQ(j,v)})}
 if(same)['place','give','want'].forEach((k,i)=>{if($(k)&&fields[i]!=null)$(k).value=fields[i]});applyEconomy();tick()}
 function rows(){return [['Участник','Команда','Роль','Вуз','Земли','Тесты','Согласованность','Дуэли','Итого',...Array.from({length:TOTAL},(_,i)=>i<N?years[i][0]:'Дуэль '+(i-N+1))],...G.players.map(p=>[p.name,team(p).name,roles[p.role],...points(p),...Array.from({length:TOTAL},(_,i)=>{let a=p.work[i];return a?score(a,i)+'/3 • '+(a.v+1)+' • '+a.unity+'%'+(a.duels?' • '+a.duels.map(x=>x.label+' '+score(a,i)+':'+x.n).join(', '):''):''})])]}
-if(hash.has('wall')){mode='wall';app.textContent='Ожидание ведущего…';channel.postMessage({ask:hash.get('wall')})}else if(hash.has('room'))joinForm();else if(hash.has('teacher'))setup();else home()
+if(hash.has('wall')){mode='wall';app.textContent='Ожидание ведущего…';channel.postMessage({ask:hash.get('wall')})}else if(hash.has('room'))joinForm();else if(viaGoogle||hash.has('teacher'))setup();else home()
