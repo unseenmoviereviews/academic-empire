@@ -11,7 +11,7 @@ function joinForm(){app.innerHTML=`<section class=narrow><h2>Вход в ком�
 function start(n,b=false){demo=b;G=init(n);mode=b?'demo':'host'
 if(b){id='demo';G.teams.forEach(t=>player(t.i?'Бот '+t.i:'Игрок',t.i?'bot'+t.i:id,t.i));if(b==='war'){G.solo=true;G.r=13};begin();return}
 host()}
-function restore(){mode='host';G=JSON.parse(localStorage.aeSeason5);host()}
+function restore(){mode='host';G=JSON.parse(localStorage.aeSeason5);while(G.orders.length<quiz.length)G.orders.push([1,2,3].sort(()=>Math.random()-.5));host()}
 function host(){st='Подключение…';render();peer=new Peer('ae-five-'+G.room)
 peer.on('error',e=>{st=e.type==='unavailable-id'?'Код уже занят':'Ошибка сети • '+e.type;toast(st);$('status').textContent=st})
 peer.on('open',()=>{st='В сети';sync()})

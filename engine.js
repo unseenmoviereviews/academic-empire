@@ -1,4 +1,4 @@
-const N=14,TURN=300000,READ=40000,now=()=>Date.now(),isWar=()=>G.r>=N
+const N=14,WAR=25,TOTAL=N+WAR,TURN=300000,READ=40000,now=()=>Date.now(),isWar=()=>G.r>=N
 const land=[],dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],resources=['Лес','Камень','Зерно']
 for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)if(Math.abs(x+y)<=3)land.push({x,y,k:((x-y)%3+3)%3})
 const cell=(x,y)=>land.findIndex(h=>h.x===x&&h.y===y)
@@ -7,7 +7,7 @@ function init(n){
 let bases=Array.from({length:n},(_,i)=>{let [x,y]=dirs[Math.floor(6*i/n)];return cell(x*3,y*3)})
 return {version:5,room:String(100000+rand(900000)),r:-1,phase:'lobby',players:[],teams:bases.map((b,i)=>({i,name:names[i],sign:signs[i],m:[50,50,50,50],cash:100,stores:[0,0,0],sets:0,first:0,second:0,missions:0,force:0,unity:0,history:[]})),bases,map:land.map((_,j)=>bases.indexOf(j)),log:[],orders:quiz.map(()=>[1,2,3].sort(()=>Math.random()-.5))}}
 const members=i=>G.players.filter(p=>p.t===i),team=p=>G.teams[p.t],entry=p=>p.work[G.r],score=(a,r)=>a?a.q.filter((v,i)=>G.orders[r*3+i][v]===1).length:0
-function stage(){return G.r<0?'Сбор команд':G.phase==='done'?'Итоги турнира':G.phase==='break'?'Перерыв между парами':(isWar()?'Дуэль ':'Совет ')+(G.r%N+1)+' / 14　'+(isWar()?'Битва за земли':years[G.r][0])}
+function stage(){return G.r<0?'Сбор команд':G.phase==='done'?'Итоги турнира':G.phase==='break'?'Перерыв между парами':(isWar()?'Дуэль ':'Совет ')+(G.r-(isWar()?N:0)+1)+' / '+(isWar()?WAR:N)+'　'+(isWar()?'Битва за земли':years[G.r][0])}
 function player(name,key,t){let p={name,key,t,role:members(t).length,work:{},rivals:[],ready:false};G.players.push(p);return p}
 function eligible(i){return G.map.flatMap((v,j)=>v!==i&&!G.bases.includes(j)&&land[j].near.some(k=>G.map[k]===i)?[j]:[])}
 function legal(p,v){if(!Number.isInteger(v))return false
@@ -28,7 +28,7 @@ for(let j=0;j<half;j++)match(line[j],line[j+half])
 for(let p of line)if(!p.rivals.length)match(p,line.filter(q=>p.t!==q.t).sort((a,b)=>a.rivals.length-b.rivals.length)[0])}
 function versus(p,reveal=false){return p.rivals.map(i=>G.players[i]).filter(Boolean).map(q=>({label:roles[q.role]+' · '+team(q).name,n:!reveal&&G.phase==='play'?null:score(entry(q),G.r)}))}
 function crew(p){return members(p.t).map(x=>({role:x.role,buildVote:x.buildVote,signal:x.signal,online:demo||cons.has(x.key),v:x.proposal,done:!!entry(x)}))}
-function log(s){G.log.unshift('Ход '+(G.r%N+1)+' • '+s);G.log.length=Math.min(24,G.log.length)}
+function log(s){G.log.unshift('Ход '+(G.r-(isWar()?N:0)+1)+' • '+s);G.log.length=Math.min(24,G.log.length)}
 function begin(){
 G.r++;G.phase='play';G.end=now()+TURN;G.paused=null
 for(let p of G.players){p.signal=null;p.proposal=null;p.ready=false}
@@ -50,7 +50,7 @@ a.unity=t.unity;a.war=isWar();a.agree=a.v===v
 if(isWar()){let me=score(a,r);a.duels=versus(p,true);a.win=avg(a.duels.map(x=>me>x.n?1:(me===x.n&&me>0 ? 0.5 : 0)))}}
 }
 if(isWar())conquer();else develop()
-G.phase=r===27?'done':r===13?'break':'result';G.end=G.phase==='result'?now()+READ:0;G.paused=null
+G.phase=r===TOTAL-1?'done':r===13?'break':'result';G.end=G.phase==='result'?now()+READ:0;G.paused=null
 sync();scrollTo(0,0)}
 function develop(){
 let r=G.r,y=years[r],offers=G.teams.map(t=>Math.round(avg(members(t.i).map(entry).filter(Boolean).map(a=>a.bid)))),high=Math.max(...offers)
@@ -82,8 +82,8 @@ collect()}
 function part(t,k){return Math.round(20*(t[k]||0)/Math.max(1,...G.teams.map(x=>x[k]||0)))}
 function rank(t){return part(t,'first')+part(t,'second')}
 function points(p){
-let a=Object.entries(p.work),test=Math.round(sum(a.map(([r,x])=>score(x,+r)))*35/84),unity=Math.round(sum(a.map(([,x])=>x.unity||0))*15/2800),duel=Math.round(sum(a.map(([,x])=>x.win||0))*10/14)
-if(G.solo){test=Math.round(sum(a.map(([r,x])=>score(x,+r)))*40/42);unity=Math.round(sum(a.map(([,x])=>x.unity||0))*20/1400);duel=Math.round(sum(a.map(([,x])=>x.win||0))*20/14)}
+let a=Object.entries(p.work),test=Math.round(sum(a.map(([r,x])=>score(x,+r)))*35/(TOTAL*3)),unity=Math.round(sum(a.map(([,x])=>x.unity||0))*15/(TOTAL*100)),duel=Math.round(sum(a.map(([,x])=>x.win||0))*10/WAR)
+if(G.solo){test=Math.round(sum(a.map(([r,x])=>score(x,+r)))*40/(WAR*3));unity=Math.round(sum(a.map(([,x])=>x.unity||0))*20/(WAR*100));duel=Math.round(sum(a.map(([,x])=>x.win||0))*20/WAR)}
 return [part(team(p),'first'),part(team(p),'second'),test,unity,duel,rank(team(p))+test+unity+duel]}
 function launch(war=false){if(G.teams.some(t=>!members(t.i).length))return toast('Заполните все команды')
 if(war){G.solo=true;G.r=13};begin()}
