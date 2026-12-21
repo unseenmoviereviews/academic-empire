@@ -62,21 +62,22 @@ info(tries?'Восстанавливаем связь…':'Ищем штаб…'
 session.on('error',reconnect)
 session.on('open',()=>{
 if(!current())return
-let c=link=session.connect('academia-26-'+room,{reliable:true})
+let c=link=session.connect('ae-four-'+room,{reliable:true})
 c.on('open',()=>c.send({id,name}));c.on('close',reconnect);c.on('error',reconnect)
 c.on('data',d=>{
 if(!current())return
 lastPacket=now();tries=0
 if(d.pong)return
+if(d.plan){if(G&&G.r===d.round){G.crew=d.plan;refreshPlan()}return}
 if(d.message){messages.push(d.message);messages=messages.slice(-150);notice(d.message);return}
 if(d.error){toast(d.error);info(d.error);if(!G){clearInterval(watchdog);attempt++;session.destroy()}return}
 if(!d.me)return
-if(d.me.work[d.r])sessionStorage.removeItem('aeDraft'+d.room+'-'+d.r)
+if(d.me.work[d.r])sessionStorage.removeItem('four'+d.room+'-'+d.r)
 let same=G&&G.r===d.r&&G.phase==='play'&&d.phase==='play'&&!d.me.work[d.r]&&!G.me.work[G.r]&&G.fin===d.fin
 let newStage=!G||G.r!==d.r||G.phase!==d.phase
 if(d.history){messages=d.history;delete d.history}
 offset=d.end-now()-d.left;G=d
-if(same){info('В сети • '+G.room);tick();if($('live'))$('live').innerHTML=board()+feed();initChat();return}
+if(same){info('В сети • '+G.room);tick();refreshPlan();if($('live'))$('live').innerHTML=board()+feed();initChat();return}
 let oldBrand=$('brand')?.value,oldSign=$('sign')?.value
 render()
 if(oldBrand&&$('brand')){$('brand').value=oldBrand;$('sign').value=oldSign}
@@ -97,16 +98,3 @@ if(e.key==='Enter'){a[i].click();return}
 a[(i+(e.key==='ArrowDown'?1:-1)+a.length)%a.length].focus();beep(420)}
 if(e.key==='Escape'&&!mode&&!menu)home()}
 document.addEventListener('keydown',keyboard)
-function showChoices(){
-for(let key of ['v','q0','q1','q2','power','ally']){
-let x=$(key);if(x?.tagName!=='SELECT')continue
-let panel=document.createElement('div');panel.className='choices'
-let group=document.createElement('div');group.setAttribute('role','group');group.className='choices'
-for(let o of x.options){if(o.value==='')continue
-let b=document.createElement('button');b.type='button';b.textContent=o.textContent
-function active(){b.setAttribute('aria-pressed',String(o.selected));b.classList.toggle('selected',o.selected)}
-b.onclick=()=>{x.value=o.value;x.dispatchEvent(new Event('change'));draft()}
-x.addEventListener('change',active);active();group.append(b)}
-x.hidden=true;x.after(group)
-}}
-
